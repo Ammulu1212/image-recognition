@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Advanced Image Recognition Website</title>
+
+  <!-- TensorFlow.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.8.0/dist/tf.min.js"></script>
+  <!-- MobileNet model -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #642463;
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 { color: #38bdf8; }
+
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: #4c5686;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.6);
+    }
+
+    input { margin: 15px 0; }
+
+    img {
+      max-width: 100%;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+
+    button {
+      padding: 10px 20px;
+      background: #22c55e;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 5px;
+    }
+
+    button.secondary { background: #38bdf8; }
+
+    .result {
+      margin-top: 15px;
+      font-size: 17px;
+      color: #a7f3d0;
+      text-align: left;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #facc15;
+    }
+
+    .confidence {
+      color: #22c55e;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Advanced Image Recognition</h1>
+  <p>Upload an image to identify objects using AI</p>
+
+  <div class="container">
+    <input type="file" accept="image/*" onchange="loadImage(event)">
+    <img id="image" />
+    <br><br>
+    <button onclick="predictImage()">Recognize Image</button>
+    <button class="secondary" onclick="clearAll()">Clear</button>
+
+    <div class="status" id="status"></div>
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    let model;
+    const img = document.getElementById('image');
+    const result = document.getElementById('result');
+    const statusText = document.getElementById('status');
+
+    async function loadModel() {
+      statusText.textContent = 'Loading AI model (MobileNet)...';
+      model = await mobilenet.load({ version: 2, alpha: 1.0 });
+      statusText.textContent = 'Model loaded successfully. Upload an image.';
+    }
+
+    function loadImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      img.src = URL.createObjectURL(file);
+      result.innerHTML = '';
+      statusText.textContent = 'Image loaded. Ready for recognition.';
+    }
+
+    async function predictImage() {
+      if (!model || !img.src) {
+        statusText.textContent = 'Please upload an image first.';
+        return;
+      }
+
+      statusText.textContent = 'Analyzing image...';
+      const predictions = await model.classify(img, 5);
+
+      let output = '<strong>Top Predictions:</strong><br><br>';
+      predictions.forEach((p, index) => {
+        output += `${index + 1}. ${p.className}<br>`;
+        output += `<span class="confidence">Confidence:</span> ${(p.probability * 100).toFixed(2)}%<br><br>`;
+      });
+
+      result.innerHTML = output;
+      statusText.textContent = 'Recognition completed.';
+    }
+
+    function clearAll() {
+      img.src = '';
+      result.innerHTML = '';
+      statusText.textContent = 'Cleared. Upload a new image.';
+    }
+
+    loadModel();
+  </script>
+
+</body>
+</html>
